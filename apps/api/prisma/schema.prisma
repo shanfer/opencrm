@@ -1,0 +1,585 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Identity & access ----------
+model Organization {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  settings  Json     @default("{}")
+  createdAt DateTime @default(now())
+  users     User[]
+  roles     Role[]
+  teams     Team[]
+}
+
+model User {
+  id              String       @id @default(uuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email           String       @unique
+  passwordHash    String
+  name            String
+  roleId          String
+  role            Role         @relation(fields: [roleId], references: [id])
+  status          String       @default("active")
+  emailVerifiedAt DateTime?
+  lastLoginAt     DateTime?
+  totpSecret      String? // encrypted
+  totpEnabled     Boolean      @default(false)
+  recoveryCodes   Json? // array of sha256 hashes
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  sessions        Session[]
+  authTokens      AuthToken[]
+  memberships     TeamMember[]
+
+  @@index([organizationId])
+}
+
+// permissions: { "<resource>": { "actions": ["read","create",...], "scope": "own|team|all" } }
+model Role {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  description    String?
+  isSystem       Boolean      @default(false)
+  permissions    Json
+  users          User[]
+
+  @@unique([organizationId, name])
+}
+
+model Team {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  managerId      String?
+  createdAt      DateTime     @default(now())
+  members        TeamMember[]
+
+  @@unique([organizationId, name])
+}
+
+model TeamMember {
+  teamId String
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, userId])
+}
+
+model Invitation {
+  id             String    @id @default(uuid())
+  organizationId String
+  email          String
+  roleId         String
+  tokenHash      String    @unique
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  invitedById    String?
+  createdAt      DateTime  @default(now())
+
+  @@index([organizationId])
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model AuthToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String // verify | reset
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, type])
+}
+
+// ---------- Core CRM ----------
+model Lead {
+  id                     String    @id @default(uuid())
+  organizationId         String
+  firstName              String?
+  lastName               String
+  company                String?
+  email                  String?
+  phone                  String?
+  source                 String?
+  status                 String    @default("New")
+  score                  Int       @default(0)
+  rating                 String?
+  description            String?
+  ownerId                String?
+  convertedAt            DateTime?
+  convertedAccountId     String?
+  convertedContactId     String?
+  convertedOpportunityId String?
+  custom                 Json      @default("{}")
+  deletedAt              DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  @@index([organizationId, ownerId, status])
+  @@index([organizationId, createdAt])
+  @@index([organizationId, email])
+}
+
+model Account {
+  id              String        @id @default(uuid())
+  organizationId  String
+  name            String
+  industry        String?
+  annualRevenue   Decimal?      @db.Decimal(16, 2)
+  employeeCount   Int?
+  website         String?
+  phone           String?
+  street          String?
+  city            String?
+  state           String?
+  postalCode      String?
+  country         String?
+  description     String?
+  parentAccountId String?
+  ownerId         String?
+  custom          Json          @default("{}")
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  contacts        Contact[]
+  opportunities   Opportunity[]
+
+  @@index([organizationId, ownerId])
+  @@index([organizationId, name])
+}
+
+model Contact {
+  id             String    @id @default(uuid())
+  organizationId String
+  accountId      String?
+  account        Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  firstName      String?
+  lastName       String
+  email          String?
+  phone          String?
+  jobTitle       String?
+  department     String?
+  ownerId        String?
+  custom         Json      @default("{}")
+  deletedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([organizationId, accountId])
+  @@index([organizationId, email])
+}
+
+model OpportunityStage {
+  id             String        @id @default(uuid())
+  organizationId String
+  name           String
+  position       Int
+  probability    Int           @default(0)
+  isWon          Boolean       @default(false)
+  isLost         Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  opportunities  Opportunity[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId, position])
+}
+
+model Opportunity {
+  id                String              @id @default(uuid())
+  organizationId    String
+  accountId         String?
+  account           Account?            @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  contactId         String?
+  name              String
+  amount            Decimal             @default(0) @db.Decimal(14, 2)
+  currency          String              @default("AED")
+  expectedCloseDate DateTime?
+  stageId           String
+  stage             OpportunityStage    @relation(fields: [stageId], references: [id])
+  probability       Int                 @default(0)
+  ownerId           String?
+  competitors       String?
+  notes             String?
+  campaignId        String?
+  closedAt          DateTime?
+  custom            Json                @default("{}")
+  deletedAt         DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  products          OpportunityProduct[]
+
+  @@index([organizationId, stageId, expectedCloseDate])
+  @@index([organizationId, ownerId])
+}
+
+model OpportunityProduct {
+  id            String      @id @default(uuid())
+  opportunityId String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product     @relation(fields: [productId], references: [id])
+  quantity      Int         @default(1)
+  unitPrice     Decimal     @db.Decimal(14, 2)
+  discountPct   Decimal     @default(0) @db.Decimal(5, 2)
+
+  @@index([opportunityId])
+}
+
+model Activity {
+  id              String    @id @default(uuid())
+  organizationId  String
+  type            String    @default("Task") // Task | Call | Meeting | Email | Follow-up
+  subject         String
+  description     String?
+  status          String    @default("Open")
+  priority        String    @default("Normal")
+  dueAt           DateTime?
+  remindAt        DateTime?
+  completedAt     DateTime?
+  assigneeId      String?
+  createdById     String?
+  relatedType     String?
+  relatedId       String?
+  overdueNotified Boolean   @default(false)
+  reminderSent    Boolean   @default(false)
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([organizationId, relatedType, relatedId, createdAt])
+  @@index([organizationId, assigneeId, status, dueAt])
+}
+
+// ---------- Marketing & catalogue ----------
+model Campaign {
+  id              String           @id @default(uuid())
+  organizationId  String
+  name            String
+  type            String?
+  status          String           @default("Planned")
+  targetAudience  String?
+  description     String?
+  budget          Decimal?         @db.Decimal(14, 2)
+  expectedRevenue Decimal?         @db.Decimal(14, 2)
+  actualCost      Decimal?         @db.Decimal(14, 2)
+  startDate       DateTime?
+  endDate         DateTime?
+  ownerId         String?
+  deletedAt       DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  members         CampaignMember[]
+
+  @@index([organizationId, status])
+}
+
+model CampaignMember {
+  id          String    @id @default(uuid())
+  campaignId  String
+  campaign    Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  memberType  String // leads | contacts
+  memberId    String
+  status      String    @default("Sent")
+  respondedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([campaignId, memberType, memberId])
+}
+
+model Product {
+  id             String               @id @default(uuid())
+  organizationId String
+  name           String
+  sku            String
+  description    String?
+  price          Decimal              @db.Decimal(14, 2)
+  category       String?
+  isActive       Boolean              @default(true)
+  deletedAt      DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  oppItems       OpportunityProduct[]
+
+  @@unique([organizationId, sku])
+}
+
+model Quote {
+  id             String      @id @default(uuid())
+  organizationId String
+  number         String
+  name           String
+  opportunityId  String?
+  accountId      String?
+  contactId      String?
+  status         String      @default("Draft")
+  currency       String      @default("AED")
+  validUntil     DateTime?
+  vatRate        Decimal     @default(5) @db.Decimal(5, 2)
+  subtotal       Decimal     @default(0) @db.Decimal(14, 2)
+  discountTotal  Decimal     @default(0) @db.Decimal(14, 2)
+  vatTotal       Decimal     @default(0) @db.Decimal(14, 2)
+  total          Decimal     @default(0) @db.Decimal(14, 2)
+  notes          String?
+  ownerId        String?
+  deletedAt      DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  items          QuoteItem[]
+
+  @@unique([organizationId, number])
+  @@index([organizationId, opportunityId])
+}
+
+model QuoteItem {
+  id          String  @id @default(uuid())
+  quoteId     String
+  quote       Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  productId   String?
+  description String
+  quantity    Int     @default(1)
+  unitPrice   Decimal @db.Decimal(14, 2)
+  discountPct Decimal @default(0) @db.Decimal(5, 2)
+  lineTotal   Decimal @db.Decimal(14, 2)
+  position    Int     @default(0)
+
+  @@index([quoteId])
+}
+
+// ---------- Platform ----------
+model CustomFieldDef {
+  id             String   @id @default(uuid())
+  organizationId String
+  entity         String // leads | accounts | contacts | opportunities
+  key            String
+  label          String
+  type           String // text number currency date datetime dropdown checkbox email phone url
+  options        Json?
+  required       Boolean  @default(false)
+  position       Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, entity, key])
+}
+
+model CustomObject {
+  id             String   @id @default(uuid())
+  organizationId String
+  apiName        String
+  label          String
+  pluralLabel    String
+  fields         Json     @default("[]")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, apiName])
+}
+
+model CustomObjectRecord {
+  id             String   @id @default(uuid())
+  organizationId String
+  objectId       String
+  ownerId        String?
+  data           Json     @default("{}")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, objectId])
+}
+
+model Notification {
+  id             String    @id @default(uuid())
+  organizationId String
+  userId         String
+  type           String
+  title          String
+  body           String?
+  link           String?
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([userId, readAt, createdAt])
+}
+
+model WorkflowRule {
+  id             String   @id @default(uuid())
+  organizationId String
+  name           String
+  entity         String
+  event          String // created | updated | overdue
+  conditions     Json     @default("[]")
+  actions        Json     @default("[]")
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, entity, event, isActive])
+}
+
+model WorkflowExecution {
+  id             String   @id @default(uuid())
+  organizationId String
+  ruleId         String
+  ruleName       String?
+  entity         String
+  entityId       String
+  status         String
+  error          String?
+  result         Json?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+model AuditLog {
+  id             String   @id @default(uuid())
+  organizationId String
+  actorId        String?
+  entity         String
+  entityId       String
+  action         String
+  changes        Json?
+  ip             String?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, entity, entityId, createdAt])
+  @@index([organizationId, createdAt])
+}
+
+model Attachment {
+  id             String   @id @default(uuid())
+  organizationId String
+  relatedType    String
+  relatedId      String
+  filename       String
+  mime           String
+  size           Int
+  storageKey     String
+  uploadedById   String?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, relatedType, relatedId])
+}
+
+// ---------- Growth features ----------
+model SavedView {
+  id             String   @id @default(uuid())
+  organizationId String
+  userId         String
+  resource       String
+  name           String
+  config         Json     @default("{}")
+  isShared       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, resource])
+}
+
+model CustomReport {
+  id             String   @id @default(uuid())
+  organizationId String
+  ownerId        String
+  name           String
+  config         Json
+  isShared       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId])
+}
+
+model EmailTemplate {
+  id             String   @id @default(uuid())
+  organizationId String
+  name           String
+  subject        String
+  body           String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, name])
+}
+
+model EmailLog {
+  id             String   @id @default(uuid())
+  organizationId String
+  userId         String
+  relatedType    String
+  relatedId      String
+  toEmail        String
+  subject        String
+  body           String
+  status         String // sent | logged | failed
+  error          String?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, relatedType, relatedId, createdAt])
+}
+
+model WebForm {
+  id             String   @id @default(uuid())
+  organizationId String
+  name           String
+  token          String   @unique
+  fields         Json     @default("[]")
+  successMessage String   @default("Thank you! We will be in touch soon.")
+  redirectUrl    String?
+  assignTo       String? // user:<id> | queue:<id>
+  source         String   @default("Web Form")
+  isActive       Boolean  @default(true)
+  submissions    Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId])
+}
+
+model LeadQueue {
+  id             String   @id @default(uuid())
+  organizationId String
+  name           String
+  memberIds      Json     @default("[]")
+  lastIndex      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, name])
+}
+
+model Quota {
+  id             String  @id @default(uuid())
+  organizationId String
+  userId         String
+  period         String // 2026-11 | 2026-Q4 | 2026
+  amount         Decimal @db.Decimal(14, 2)
+
+  @@unique([organizationId, userId, period])
+}
