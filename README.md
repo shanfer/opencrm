@@ -3,7 +3,7 @@
 ![Pipeline](docs/screenshots/pipeline.png)
 Open-source, self-hostable CRM (MIT) covering the core of a sales-cloud style workflow: leads, accounts, contacts, opportunities with a Kanban pipeline, activities, campaigns, products, quotes with PDF, dashboards and reports, custom fields and objects, a rule-based workflow engine, role-based access control and audit logging.
 
-> **Status: first complete code drop, not yet run end to end.** The code was written without the ability to install dependencies or start the app. Only the pure business-logic tests (quote maths, CSV safety, scoring, workflow conditions, permission scoping) have been executed. Expect to fix some compile or runtime errors on first run. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+> **Status: v0.1 beta.** Run and tested manually on Docker by the author. Automated tests currently cover the business logic; API and browser end-to-end tests are still being completed. Built with AI assistance (Claude). See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
 
 ## Stack
 Next.js 14 (App Router) · React · TypeScript · Tailwind CSS · Recharts · NestJS 10 · Prisma 5 · PostgreSQL 16 · Swagger/OpenAPI · Docker Compose · GitHub Actions · Jest.
