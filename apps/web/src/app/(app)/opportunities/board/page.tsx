@@ -49,19 +49,19 @@ export default function BoardPage() {
       <div className="flex gap-3 overflow-x-auto pb-4">
         {data.stages.map((s: any) => (
           <div key={s.id} onDragOver={(e) => { e.preventDefault(); setOver(s.id); }} onDragLeave={() => setOver(null)} onDrop={() => drop(s.id)}
-            className={cn('w-72 flex-shrink-0 rounded-lg bg-slate-100 p-2', over === s.id && 'ring-2 ring-brand-500')}>
+            className={cn('w-72 flex-shrink-0 rounded-3xl border border-white/70 bg-white/40 p-3 backdrop-blur-md transition', over === s.id && 'bg-white/70 ring-2 ring-brand-500/60')}>
             <div className="mb-2 flex items-start justify-between px-1">
-              <div><div className={cn('text-sm font-semibold', s.isWon && 'text-green-700', s.isLost && 'text-red-700')}>{s.name}</div>
+              <div><div className={cn('flex items-center gap-1.5 text-sm font-semibold', s.isWon && 'text-green-700', s.isLost && 'text-red-700')}><span className={cn('h-2 w-2 rounded-full', s.isWon ? 'bg-green-500' : s.isLost ? 'bg-coral-500' : 'bg-brand-500')} />{s.name}</div>
                 <div className="text-xs text-slate-500">{s.count} · {fmtMoney(s.total)}</div></div>
-              {can('opportunities', 'create') && <button className="rounded p-1 text-slate-500 hover:bg-slate-200" onClick={() => setCreating(s.id)}><Plus className="h-4 w-4" /></button>}
+              {can('opportunities', 'create') && <button className="rounded-md p-1 text-slate-500 hover:bg-white" onClick={() => setCreating(s.id)}><Plus className="h-4 w-4" /></button>}
             </div>
             <div className="space-y-2">
               {s.opportunities.map((o: any) => (
                 <div key={o.id} draggable onDragStart={() => setDragId(o.id)} onDragEnd={() => setDragId(null)}
-                  className="cursor-grab rounded-md border bg-white p-3 shadow-sm active:cursor-grabbing">
+                  className={cn('cursor-grab rounded-2xl border border-white bg-white/90 p-3.5 shadow-card transition hover:-translate-y-px hover:shadow-md active:cursor-grabbing', dragId === o.id && 'opacity-40')}>
                   <Link href={`/opportunities/${o.id}`} className="text-sm font-medium text-brand-700 hover:underline">{o.name}</Link>
                   <div className="text-xs text-slate-500">{o.account?.name || 'No account'}</div>
-                  <div className="mt-1 flex items-center justify-between text-xs"><span className="font-semibold">{fmtMoney(o.amount, o.currency)}</span><span className="text-slate-400">{o.probability}%</span></div>
+                  <div className="mt-2 flex items-center justify-between text-xs"><span className="text-sm font-semibold text-slate-900">{fmtMoney(o.amount, o.currency)}</span><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">{o.probability}%</span></div>
                   <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400"><span>{o.owner?.name}</span><span>{fmtDate(o.expectedCloseDate)}</span></div>
                 </div>
               ))}

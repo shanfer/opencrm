@@ -2,4 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
-body { @apply bg-slate-50 text-slate-900 antialiased; }
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply min-h-screen text-slate-900 antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+    background:
+      radial-gradient(1100px 600px at 0% 0%, #ff9f94 0%, transparent 60%),
+      radial-gradient(900px 600px at 100% 100%, #a9b9ee 0%, transparent 60%),
+      radial-gradient(700px 500px at 30% 100%, #e6e7b5 0%, transparent 60%),
+      linear-gradient(135deg, #ffb09c 0%, #f3c1c8 35%, #c9cdf0 70%, #a9bdf0 100%);
+    background-attachment: fixed;
+  }
+  h1, h2, h3 { @apply tracking-tight; }
+  :focus-visible { @apply outline-none ring-2 ring-brand-500/60 ring-offset-1; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible { @apply ring-0 ring-offset-0; }
+  ::selection { @apply bg-brand-200; }
+  * { scrollbar-width: thin; scrollbar-color: #b8c2e0 transparent; }
+  code { @apply rounded bg-white/70 px-1 py-0.5 text-[0.85em]; }
+}

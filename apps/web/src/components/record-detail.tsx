@@ -11,6 +11,7 @@ import { cn, fmtDate, fmtDateTime, fmtMoney } from '@/lib/utils';
 import { LookupSelect, RecordForm, customToFields } from './forms';
 import { ResourceList } from './resource-list';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, PageHeader, Select, Spinner, Tabs, Td, Th } from './ui';
+import { ask, toast } from '@/lib/feedback';
 
 const WITH_FILES = ['leads', 'accounts', 'contacts', 'opportunities'];
 const WITH_EMAIL = ['leads', 'accounts', 'contacts', 'opportunities'];
@@ -73,8 +74,8 @@ export function RecordDetail({ res, id }: { res: ResDef; id: string }) {
   tabs.push({ id: 'history', label: 'History' });
 
   const remove = async () => {
-    if (!confirm(`Delete this ${res.singular.toLowerCase()}?`)) return;
-    try { await api(`/${res.route}/${id}`, { method: 'DELETE' }); router.replace(`/${res.route}`); } catch (e: any) { alert(e.message); }
+    if (!await ask(`Delete this ${res.singular.toLowerCase()}?`)) return;
+    try { await api(`/${res.route}/${id}`, { method: 'DELETE' }); router.replace(`/${res.route}`); } catch (e: any) { toast.error(e.message); }
   };
 
   return (
@@ -157,7 +158,7 @@ function StagePath({ rec, canEdit, onChanged }: { rec: any; canEdit: boolean; on
   const move = async (stageId: string) => {
     if (!canEdit || stageId === rec.stageId) return;
     setBusy(true);
-    try { await api(`/opportunities/${rec.id}`, { method: 'PATCH', body: { stageId } }); onChanged(); } catch (e: any) { alert(e.message); }
+    try { await api(`/opportunities/${rec.id}`, { method: 'PATCH', body: { stageId } }); onChanged(); } catch (e: any) { toast.error(e.message); }
     setBusy(false);
   };
   const idx = stages.findIndex((s) => s.id === rec.stageId);
@@ -312,7 +313,7 @@ function FilesPanel({ type, id }: { type: string; id: string }) {
         <li key={f.id} className="flex items-center justify-between py-2 text-sm">
           <span>{f.filename} <span className="text-xs text-slate-400">({Math.round(f.size / 1024)} KB · {fmtDate(f.createdAt)})</span></span>
           <span className="flex gap-3"><a className="text-brand-700" href={`/api/attachments/${f.id}/download`}><Download className="h-4 w-4" /></a>
-            {can('attachments', 'delete') && <button className="text-red-500" onClick={async () => { if (confirm('Delete file?')) { await api(`/attachments/${f.id}`, { method: 'DELETE' }); load(); } }}><Trash2 className="h-4 w-4" /></button>}</span>
+            {can('attachments', 'delete') && <button className="text-red-500" onClick={async () => { if (await ask('Delete file?')) { await api(`/attachments/${f.id}`, { method: 'DELETE' }); load(); } }}><Trash2 className="h-4 w-4" /></button>}</span>
         </li>))}</ul>
     </Card>
   );

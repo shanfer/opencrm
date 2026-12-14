@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { fmtDate } from '@/lib/utils';
 import { Button, Card, Empty, ErrorBox, PageHeader, Spinner, Tabs } from '@/components/ui';
+import { ask } from '@/lib/feedback';
 
 export default function DuplicatesPage() {
   const { can } = useAuth();
@@ -20,7 +21,7 @@ export default function DuplicatesPage() {
 
   const merge = async (i: number, g: any) => {
     const pid = primary[i] || g.ids[0];
-    if (!confirm('Merge the other records into the selected one? Their activities, files and related records move to it, and the others are deleted.')) return;
+    if (!await ask('Merge the other records into the selected one? Their activities, files and related records move to it, and the others are deleted.')) return;
     setBusy(i);
     try { await api(`/duplicates/${tab}/merge`, { method: 'POST', body: { primaryId: pid, duplicateIds: g.ids.filter((x: string) => x !== pid) } }); load(); }
     catch (e: any) { setError(e.message); }

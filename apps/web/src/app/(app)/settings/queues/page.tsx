@@ -4,6 +4,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { Button, Card, Empty, ErrorBox, Field, Input, Modal, PageHeader, Spinner } from '@/components/ui';
+import { ask } from '@/lib/feedback';
 
 export default function QueuesPage() {
   const { can } = useAuth();
@@ -26,7 +27,7 @@ export default function QueuesPage() {
       <div className="grid gap-3 md:grid-cols-2">{qs.map((q) => (
         <Card key={q.id} className="p-4"><div className="flex items-center justify-between"><b>{q.name}</b>
           <div className="flex gap-2">{can('forms', 'update') && <Button size="sm" variant="secondary" onClick={() => { setEdit({ ...q }); setFormErr(null); }}>{t('Edit')}</Button>}
-            {can('forms', 'delete') && <Button size="sm" variant="ghost" onClick={async () => { if (confirm('Delete queue?')) { try { await api(`/lead-queues/${q.id}`, { method: 'DELETE' }); load(); } catch (e: any) { setError(e.message); } } }}>{t('Delete')}</Button>}</div></div>
+            {can('forms', 'delete') && <Button size="sm" variant="ghost" onClick={async () => { if (await ask('Delete queue?')) { try { await api(`/lead-queues/${q.id}`, { method: 'DELETE' }); load(); } catch (e: any) { setError(e.message); } } }}>{t('Delete')}</Button>}</div></div>
           <p className="mt-1 text-sm">{(q.memberIds as string[]).length ? (q.memberIds as string[]).map(name).join(' → ') : 'No members'}</p></Card>))}</div>
       {edit && (
         <Modal title={edit.id ? 'Edit queue' : 'New queue'} onClose={() => setEdit(null)}>

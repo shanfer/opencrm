@@ -4,6 +4,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Button, Card, Empty, ErrorBox, Field, Input, Modal, PageHeader, Select, Spinner } from '@/components/ui';
+import { ask } from '@/lib/feedback';
 
 const TYPES = ['text', 'number', 'currency', 'date', 'datetime', 'dropdown', 'checkbox', 'email', 'phone', 'url'];
 const blank = () => ({ apiName: '', label: '', pluralLabel: '', fields: [{ key: '', label: '', type: 'text', options: '', required: false }] });
@@ -34,7 +35,7 @@ export default function CustomObjectsPage() {
       <div className="grid gap-3 md:grid-cols-2">{list.map((o) => (
         <Card key={o.id} className="p-4"><div className="flex items-center justify-between"><div><b>{o.label}</b> <code className="text-xs text-slate-500">{o.apiName}</code></div>
           {admin && <div className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => { setEdit({ ...o, fields: o.fields.map((f: any) => ({ ...f, options: (f.options || []).join(',') })) }); setFormErr(null); }}>Edit</Button>
-            <Button size="sm" variant="ghost" onClick={async () => { if (confirm('Delete this object definition? Its records become inaccessible.')) { await api(`/custom-objects/${o.id}`, { method: 'DELETE' }); load(); } }}>Delete</Button></div>}</div>
+            <Button size="sm" variant="ghost" onClick={async () => { if (await ask('Delete this object definition? Its records become inaccessible.')) { await api(`/custom-objects/${o.id}`, { method: 'DELETE' }); load(); } }}>Delete</Button></div>}</div>
           <p className="mt-1 text-xs text-slate-500">{o.fields.length} field(s): {o.fields.map((f: any) => f.label).join(', ') || '—'}</p></Card>))}</div>
       {edit && (
         <Modal title={edit.id ? 'Edit custom object' : 'New custom object'} onClose={() => setEdit(null)} wide>

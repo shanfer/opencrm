@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth';
 import { fmtDateTime } from '@/lib/utils';
 import { LookupSelect } from '@/components/forms';
 import { Badge, Button, Card, ErrorBox, Field, Input, Modal, PageHeader, Select, Spinner, Td, Th } from '@/components/ui';
+import { toast } from '@/lib/feedback';
 
 export default function UsersPage() {
   const { can, user: me } = useAuth();
@@ -17,7 +18,7 @@ export default function UsersPage() {
     api('/lookup/roles').then((r) => setRoles(r.data)).catch(() => {});
   }, []);
   useEffect(() => { load(); }, [load]);
-  const patch = async (id: string, body: any) => { try { await api(`/users/${id}`, { method: 'PATCH', body }); load(); } catch (e: any) { alert(e.message); } };
+  const patch = async (id: string, body: any) => { try { await api(`/users/${id}`, { method: 'PATCH', body }); load(); } catch (e: any) { toast.error(e.message); } };
   if (!can('users')) return <ErrorBox error="You do not have access to this section." />;
   if (!users) return error ? <ErrorBox error={error} /> : <Spinner />;
   return (

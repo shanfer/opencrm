@@ -8,6 +8,7 @@ import { downloadCsvUrl } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 import { RecordForm } from './forms';
 import { Button, Card, Empty, ErrorBox, Field, Input, Modal, Pager, Select, Spinner, Td, Th } from './ui';
+import { ask, toast } from '@/lib/feedback';
 
 export function ResourceList({ res, extraQuery, preset, embedded, onChanged }: {
   res: ResDef; extraQuery?: Record<string, any>; preset?: any; embedded?: boolean; onChanged?: () => void;
@@ -42,10 +43,10 @@ export function ResourceList({ res, extraQuery, preset, embedded, onChanged }: {
     const name = prompt(t('Name') + '?');
     if (!name) return;
     const f: Record<string, string> = {}; Object.entries(filters).forEach(([k, v]) => { if (v) f[k] = v; });
-    const share = can('reports', 'manage') && confirm('Share this view with everyone in your organization?');
-    try { const v = await api('/views', { method: 'POST', body: { resource: res.key, name, isShared: share, config: { q, sort, filters: f } } }); await loadViews(); setViewId(v.id); } catch (e: any) { alert(e.message); }
+    const share = can('reports', 'manage') && await ask('Share this view with everyone in your organization?');
+    try { const v = await api('/views', { method: 'POST', body: { resource: res.key, name, isShared: share, config: { q, sort, filters: f } } }); await loadViews(); setViewId(v.id); } catch (e: any) { toast.error(e.message); }
   };
-  const deleteView = async () => { if (!viewId || !confirm('Delete this saved view?')) return; await api(`/views/${viewId}`, { method: 'DELETE' }); setViewId(''); loadViews(); };
+  const deleteView = async () => { if (!viewId || !await ask('Delete this saved view?')) return; await api(`/views/${viewId}`, { method: 'DELETE' }); setViewId(''); loadViews(); };
   useEffect(() => { clearTimeout(timer.current); timer.current = setTimeout(() => { setDebounced(q); setPage(1); }, 300); return () => clearTimeout(timer.current); }, [q]);
 
   const query = useCallback(() => ({ q: debounced, sort, page, pageSize: embedded ? 10 : 25, ...filters, ...(extraQuery || {}) }),
@@ -62,10 +63,10 @@ export function ResourceList({ res, extraQuery, preset, embedded, onChanged }: {
 
   const changed = () => { load(); onChanged?.(); };
   const remove = async (r: any) => {
-    if (!confirm(`Delete this ${res.singular.toLowerCase()}?`)) return;
-    try { await api(`/${res.route}/${r.id}`, { method: 'DELETE' }); changed(); } catch (e: any) { alert(e.message); }
+    if (!await ask(`Delete this ${res.singular.toLowerCase()}?`)) return;
+    try { await api(`/${res.route}/${r.id}`, { method: 'DELETE' }); changed(); } catch (e: any) { toast.error(e.message); }
   };
-  const complete = async (r: any) => { try { await api(`/activities/${r.id}/complete`, { method: 'POST' }); changed(); } catch (e: any) { alert(e.message); } };
+  const complete = async (r: any) => { try { await api(`/activities/${r.id}/complete`, { method: 'POST' }); changed(); } catch (e: any) { toast.error(e.message); } };
   const toggleSort = (key: string) => setSort((s) => (s === key ? `-${key}` : s === `-${key}` ? '' : key));
 
   return (
@@ -100,13 +101,13 @@ export function ResourceList({ res, extraQuery, preset, embedded, onChanged }: {
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead className="border-b bg-slate-50"><tr>
+            <thead className="bg-white/50"><tr>
               {res.columns.map((c) => <Th key={c.key} onClick={c.sort ? () => toggleSort(c.sort!) : undefined}>{t(c.label)}{c.sort && sort.replace('-', '') === c.sort ? (sort.startsWith('-') ? ' ↓' : ' ↑') : ''}</Th>)}
               <Th className="text-end">{t('Actions')}</Th>
             </tr></thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-white/70">
               {data.map((r) => (
-                <tr key={r.id} className="hover:bg-slate-50">
+                <tr key={r.id} className="transition-colors hover:bg-white/60">
                   {res.columns.map((c) => <Td key={c.key}>{c.render(r)}</Td>)}
                   <Td className="whitespace-nowrap text-end">
                     {res.key === 'activities' && r.status !== 'Completed' && can('activities', 'update') && <button title="Mark complete" className="me-1 rounded p-1 text-green-600 hover:bg-green-50" onClick={() => complete(r)}><CheckCircle2 className="h-4 w-4" /></button>}
@@ -135,7 +136,7 @@ export function ResourceList({ res, extraQuery, preset, embedded, onChanged }: {
                 try {
                   const dq: any = { resource: res.key, email: payload.email, phone: payload.phone, firstName: payload.firstName, lastName: payload.lastName, company: payload.company, name: payload.name };
                   const d = await api('/duplicates/check', { query: dq });
-                  if (d.data.length && !confirm(`${t('Possible duplicates')}:\n` + d.data.map((x: any) => `• ${x.label} ${x.sub ? '(' + x.sub + ')' : ''}`).join('\n') + '\n\nCreate anyway?')) cancelled = true;
+                  if (d.data.length && !await ask(`${t('Possible duplicates')}:\n` + d.data.map((x: any) => `• ${x.label} ${x.sub ? '(' + x.sub + ')' : ''}`).join('\n') + '\n\nCreate anyway?')) cancelled = true;
                 } catch { /* the check is advisory only */ }
                 if (cancelled) throw new Error('Creation cancelled');
               }

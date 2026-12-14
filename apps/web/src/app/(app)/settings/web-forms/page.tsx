@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, PageHeader, Select, Spinner, Textarea } from '@/components/ui';
+import { ask } from '@/lib/feedback';
 
 const FIELDS = [['firstName', 'First name'], ['lastName', 'Last name'], ['company', 'Company'], ['email', 'Email'], ['phone', 'Phone'], ['description', 'Message']];
 const blank = () => ({ name: '', fields: [{ key: 'firstName' }, { key: 'lastName', required: true }, { key: 'email', required: true }, { key: 'description' }], successMessage: 'Thank you! We will be in touch soon.', redirectUrl: '', assignTo: '', source: 'Web Form', isActive: true });
@@ -45,7 +46,7 @@ export default function WebFormsPage() {
             <div className="text-xs text-slate-500">{f.submissions} submission(s) · {target(f.assignTo)} · source “{f.source}”</div></div>
           <div className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => setShow(f)}>Embed / link</Button>
             {admin && <><Button size="sm" variant="secondary" onClick={() => { setEdit({ ...f, redirectUrl: f.redirectUrl || '', assignTo: f.assignTo || '' }); setFormErr(null); }}>{t('Edit')}</Button>
-              <Button size="sm" variant="ghost" onClick={async () => { if (confirm('Delete this form? Its public link stops working.')) { await api(`/web-forms/${f.id}`, { method: 'DELETE' }); load(); } }}>{t('Delete')}</Button></>}</div>
+              <Button size="sm" variant="ghost" onClick={async () => { if (await ask('Delete this form? Its public link stops working.')) { await api(`/web-forms/${f.id}`, { method: 'DELETE' }); load(); } }}>{t('Delete')}</Button></>}</div>
         </Card>))}</div>
       {edit && (
         <Modal title={edit.id ? 'Edit web form' : 'New web form'} onClose={() => setEdit(null)}>

@@ -4,6 +4,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Button, Card, ErrorBox, Field, Input, Modal, PageHeader, Spinner } from '@/components/ui';
 import { LookupSelect } from '@/components/forms';
+import { ask } from '@/lib/feedback';
 
 export default function TeamsPage() {
   const { can } = useAuth();
@@ -28,7 +29,7 @@ export default function TeamsPage() {
       <div className="grid gap-3 md:grid-cols-2">{teams.map((t) => (
         <Card key={t.id} className="p-4"><div className="flex items-center justify-between"><b>{t.name}</b>
           <div className="flex gap-2">{can('teams', 'update') && <Button size="sm" variant="secondary" onClick={() => setEdit({ ...t, managerId: t.managerId || '' })}>Edit</Button>}
-            {can('teams', 'delete') && <Button size="sm" variant="ghost" onClick={async () => { if (confirm('Delete team?')) { await api(`/teams/${t.id}`, { method: 'DELETE' }); load(); } }}>Delete</Button>}</div></div>
+            {can('teams', 'delete') && <Button size="sm" variant="ghost" onClick={async () => { if (await ask('Delete team?')) { await api(`/teams/${t.id}`, { method: 'DELETE' }); load(); } }}>Delete</Button>}</div></div>
           <p className="mt-1 text-xs text-slate-500">Manager: {t.managerId ? name(t.managerId) : '—'}</p>
           <p className="mt-1 text-sm">{t.memberIds.length ? t.memberIds.map(name).join(', ') : 'No members'}</p></Card>))}</div>
       {edit && (

@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fmtDateTime } from '@/lib/utils';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, PageHeader, Select, Spinner, Tabs, Td, Th } from '@/components/ui';
+import { ask } from '@/lib/feedback';
 
 const ENTITIES = ['leads', 'accounts', 'contacts', 'opportunities', 'activities'];
 const OPS = ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'contains', 'empty', 'notEmpty', 'changed', 'changed_to'];
@@ -54,7 +55,7 @@ export default function WorkflowsPage() {
               <div className="flex items-center gap-2"><Badge value={r.isActive ? 'Active' : 'Inactive'} tone={r.isActive ? 'bg-green-100 text-green-700' : 'bg-slate-200 text-slate-600'} />
                 {admin && <><Button size="sm" variant="secondary" onClick={async () => { await api(`/workflows/${r.id}`, { method: 'PATCH', body: { isActive: !r.isActive } }); load(); }}>{r.isActive ? 'Disable' : 'Enable'}</Button>
                   <Button size="sm" variant="secondary" onClick={() => { setEdit({ ...r }); setFormErr(null); }}>Edit</Button>
-                  <Button size="sm" variant="ghost" onClick={async () => { if (confirm('Delete rule?')) { await api(`/workflows/${r.id}`, { method: 'DELETE' }); load(); } }}>Delete</Button></>}</div>
+                  <Button size="sm" variant="ghost" onClick={async () => { if (await ask('Delete rule?')) { await api(`/workflows/${r.id}`, { method: 'DELETE' }); load(); } }}>Delete</Button></>}</div>
             </Card>))}
         </div>
       )}

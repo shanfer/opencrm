@@ -6,6 +6,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Button, Card, Empty, ErrorBox, Field, Input, PageHeader, Select, Spinner, Td, Th } from '@/components/ui';
+import { ask, toast } from '@/lib/feedback';
 
 const OPS = ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'contains', 'empty', 'notEmpty'];
 
@@ -29,8 +30,8 @@ export default function BuilderPage() {
   const run = async () => { setBusy(true); setError(null); try { setRep(await api('/custom-reports/run', { method: 'POST', body: body() })); } catch (e: any) { setError(e.message); } setBusy(false); };
   const save = async () => {
     const name = prompt('Report name?'); if (!name) return;
-    const share = can('reports', 'manage') && confirm('Share with everyone in your organization?');
-    try { await api('/custom-reports', { method: 'POST', body: { name, isShared: share, config: body() } }); alert('Saved. Find it in the report list on the Reports page.'); } catch (e: any) { setError(e.message); }
+    const share = can('reports', 'manage') && await ask('Share with everyone in your organization?');
+    try { await api('/custom-reports', { method: 'POST', body: { name, isShared: share, config: body() } }); toast.success('Saved. Find it in the report list on the Reports page.'); } catch (e: any) { setError(e.message); }
   };
   const setF = (i: number, p: any) => setCfg({ ...cfg, filters: cfg.filters.map((f: any, j: number) => (j === i ? { ...f, ...p } : f)) });
   return (

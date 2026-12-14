@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { CURRENCIES, fmtMoney, toDateInput } from '@/lib/utils';
 import { LookupSelect } from '@/components/forms';
 import { Button, Card, ErrorBox, Field, Input, PageHeader, Select, Spinner, Textarea } from '@/components/ui';
+import { ask } from '@/lib/feedback';
 
 const blank = () => ({ productId: '', description: '', quantity: 1, unitPrice: 0, discountPct: 0 });
 
@@ -47,7 +48,7 @@ function Editor() {
     } catch (err: any) { setError(err.message); }
     setBusy(false);
   };
-  const del = async () => { if (confirm('Delete this quote?')) { await api('/quotes/' + id, { method: 'DELETE' }); router.replace('/quotes'); } };
+  const del = async () => { if (await ask('Delete this quote?')) { await api('/quotes/' + id, { method: 'DELETE' }); router.replace('/quotes'); } };
 
   if (loading) return <Spinner />;
   return (

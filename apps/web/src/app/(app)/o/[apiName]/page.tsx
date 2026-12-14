@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { fmtDate, fmtDateTime } from '@/lib/utils';
 import { FieldInput } from '@/components/forms';
 import { Button, Card, Empty, ErrorBox, Field, Modal, PageHeader, Pager, Spinner, Td, Th } from '@/components/ui';
+import { ask } from '@/lib/feedback';
 
 const MAP: Record<string, any> = { text: 'text', number: 'number', currency: 'currency', date: 'date', datetime: 'datetime', dropdown: 'select', checkbox: 'checkbox', email: 'email', phone: 'tel', url: 'url' };
 
@@ -39,7 +40,7 @@ export default function CustomObjectPage() {
         <tbody className="divide-y">{d.data.map((r: any) => (
           <tr key={r.id}>{fields.map((f) => <Td key={f.key}>{fmt(f, r.data[f.key])}</Td>)}
             <Td className="text-end">{can('customRecords', 'update') && <button className="me-2 text-slate-500" onClick={() => open(r)}><Pencil className="h-4 w-4" /></button>}
-              {can('customRecords', 'delete') && <button className="text-red-500" onClick={async () => { if (confirm('Delete record?')) { await api(`/objects/${apiName}/records/${r.id}`, { method: 'DELETE' }); load(); } }}><Trash2 className="h-4 w-4" /></button>}</Td></tr>))}</tbody></table>
+              {can('customRecords', 'delete') && <button className="text-red-500" onClick={async () => { if (await ask('Delete record?')) { await api(`/objects/${apiName}/records/${r.id}`, { method: 'DELETE' }); load(); } }}><Trash2 className="h-4 w-4" /></button>}</Td></tr>))}</tbody></table>
         {d.data.length === 0 && <Empty>No records yet.</Empty>}<Pager meta={d.meta} onPage={setPage} /></Card>
       {edit && (
         <Modal title={edit === 'new' ? `New ${d.object.label.toLowerCase()}` : `Edit ${d.object.label.toLowerCase()}`} onClose={() => setEdit(null)}>
